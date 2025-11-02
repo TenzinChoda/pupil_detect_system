@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pupil Detection System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+        }
+
+        .header {
+            background: #1a1a1a;
+            color: white;
+            padding: 15px 0;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: white;
+        }
+
+        .header-menu {
+            position: relative;
+        }
+
+        .menu-btn {
+            background: transparent;
+            border: 1px solid #666;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .menu-btn:hover {
+            background: #333;
+            border-color: #888;
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            min-width: 300px;
+            margin-top: 5px;
+            z-index: 1000;
+        }
+
+        .dropdown-menu.show {
+            display: block;
+        }
+
+        .designer-info {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .designer-info:last-child {
+            border-bottom: none;
+        }
+
+        .designer-name {
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .designer-detail {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            color: #333;
+            font-size: 0.9em;
+        }
+
+        .designer-detail strong {
+            min-width: 80px;
+            color: #666;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 0;
+            box-shadow: none;
+            padding: 40px;
+            margin-top: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .left-panel, .right-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .left-panel {
+            border-right: 2px solid #ddd;
+            padding-right: 30px;
+        }
+
+        .upload-section {
+            margin-bottom: 30px;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #333;
+            background: white;
+            color: #1a1a1a;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .mode-btn:hover {
+            background: #f5f5f5;
+        }
+
+        .mode-btn.active {
+            background: #1a1a1a;
+            color: white;
+            border-color: #1a1a1a;
+        }
+
+        .upload-area {
+            border: 2px dashed #666;
+            border-radius: 5px;
+            padding: 40px 20px;
+            text-align: center;
+            background: #fafafa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .upload-area:hover {
+            border-color: #1a1a1a;
+            background: #f0f0f0;
+        }
+
+        .upload-area.dragover {
+            border-color: #1a1a1a;
+            background: #e8e8e8;
+        }
+
+        #fileInput, #videoInput {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            color: #1a1a1a;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 1.1em;
+            color: #333;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 0.9em;
+        }
+
+        .btn {
+            background: #1a1a1a;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: #333;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .right-panel {
+            padding-left: 30px;
+        }
+
+        .image-display-area {
+            background: #fafafa;
+            border-radius: 5px;
+            padding: 20px;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .image-container {
+            width: 100%;
+            border-radius: 5px;
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid #ddd;
+        }
+
+        .image-container img, .image-container video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .image-label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .detection-info {
+            padding: 15px;
+            background: white;
+            border-radius: 5px;
+            margin-top: 15px;
+            border: 1px solid #ddd;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .info-value {
+            color: #333;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .status.detected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.not-detected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #e8e8e8;
+            border-top: 4px solid #1a1a1a;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #f5f5f5;
+            color: #1a1a1a;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            border: 1px solid #ccc;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .preview-container {
+            display: none;
+        }
+
+        .preview-container.show {
+            display: block;
+        }
+
+        @media (max-width: 968px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .left-panel {
+                border-right: none;
+                padding-right: 0;
+                border-bottom: 2px solid #ddd;
+                padding-bottom: 30px;
+            }
+
+            .right-panel {
+                padding-left: 0;
+                padding-top: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="header-title">👁️ Pupil Detection System</div>
+            <div class="header-menu">
+                <button class="menu-btn" onclick="toggleDropdown()">Designers INFO ▼</button>
+                <div class="dropdown-menu" id="designersDropdown">
+                    <div class="designer-info">
+                        <div class="Project Done By:"><strong>Data Sceince Year IV </strong></div>
+                        <div class="designer-detail"><strong>Name:</strong> Tshering Wangmo</div>
+                        <div class="designer-detail"><strong>Email:</strong> 07220029.sherubtse@rub.edu.bt</div>
+
+                    </div>
+                    <div class="designer-info">
+                        <div class="designer-detail"><strong>Name:</strong> Tenzin Choda</div>
+                        <div class="designer-detail"><strong>Email:</strong> 07220026.sherubtse@rub.edu.bt</div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>Pupil Detection System</h1>
+        <p class="subtitle">Upload an image or video to detect pupils</p>
+
+        <div class="main-layout">
+            <!-- Left Panel: Upload -->
+            <div class="left-panel">
+                <div class="upload-section">
+                    <div class="mode-selector">
+                        <button class="mode-btn active" id="imageModeBtn" onclick="switchMode('image')">📷 Image</button>
+                        <button class="mode-btn" id="videoModeBtn" onclick="switchMode('video')">🎥 Video</button>
+                    </div>
+
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-icon" id="uploadIcon">📤</div>
+                        <div class="upload-text" id="uploadText">Click or drag file here to upload</div>
+                        <div class="upload-hint" id="uploadHint">Supports: PNG, JPG, JPEG, GIF, BMP</div>
+                        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                        <input type="file" id="videoInput" accept="video/*" style="display: none;">
+                    </div>
+
+                    <button class="btn" id="detectBtn" disabled>Detect Pupil</button>
+                    <button class="btn" id="resetBtn" style="background: #666; margin-top: 10px;">🔄 New Detection</button>
+                </div>
+
+                <div class="error" id="errorMsg"></div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p id="loadingText">Processing...</p>
+                </div>
+            </div>
+
+            <!-- Right Panel: Display -->
+            <div class="right-panel">
+                <div class="image-display-area">
+                    <div class="preview-container" id="originalContainer">
+                        <div class="image-label">Original</div>
+                        <div class="image-container">
+                            <img id="originalImage" src="" alt="Original">
+                        </div>
+                    </div>
+
+                    <div class="preview-container" id="resultContainer">
+                        <div class="image-label">Detection Result</div>
+                        <div class="image-container">
+                            <img id="resultImage" src="" alt="Result">
+                            <video id="resultVideo" controls preload="metadata" style="display: none;" type="video/mp4"></video>
+                        </div>
+                        <div id="downloadSection" style="display: none; margin-top: 15px; text-align: center;">
+                            <a id="downloadLink" href="#" download class="btn" style="display: inline-block; width: auto; padding: 10px 30px; text-decoration: none;">
+                                📥 Download Result Video
+                            </a>
+                        </div>
+                        <div class="detection-info" id="detectionInfo" style="display: none;">
+                            <div class="info-item">
+                                <span class="info-label">Status:</span>
+                                <span class="info-value" id="statusValue"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Confidence:</span>
+                                <span class="info-value" id="confidenceValue"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'image';
+        let selectedFile = null;
+
+        const imageModeBtn = document.getElementById('imageModeBtn');
+        const videoModeBtn = document.getElementById('videoModeBtn');
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const videoInput = document.getElementById('videoInput');
+        const detectBtn = document.getElementById('detectBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const uploadIcon = document.getElementById('uploadIcon');
+        const uploadText = document.getElementById('uploadText');
+        const uploadHint = document.getElementById('uploadHint');
+        const loading = document.getElementById('loading');
+        const loadingText = document.getElementById('loadingText');
+        const errorMsg = document.getElementById('errorMsg');
+        const originalImage = document.getElementById('originalImage');
+        const originalContainer = document.getElementById('originalContainer');
+        const resultImage = document.getElementById('resultImage');
+        const resultVideo = document.getElementById('resultVideo');
+        const resultContainer = document.getElementById('resultContainer');
+        const detectionInfo = document.getElementById('detectionInfo');
+        const statusValue = document.getElementById('statusValue');
+        const confidenceValue = document.getElementById('confidenceValue');
+        const downloadSection = document.getElementById('downloadSection');
+
+        function switchMode(mode) {
+            currentMode = mode;
+            selectedFile = null;
+            
+            // Update button states
+            if (mode === 'image') {
+                imageModeBtn.classList.add('active');
+                videoModeBtn.classList.remove('active');
+                uploadIcon.textContent = '📷';
+                uploadText.textContent = 'Click or drag image here to upload';
+                uploadHint.textContent = 'Supports: PNG, JPG, JPEG, GIF, BMP';
+                fileInput.style.display = 'none';
+                videoInput.style.display = 'none';
+                fileInput.accept = 'image/*';
+            } else {
+                imageModeBtn.classList.remove('active');
+                videoModeBtn.classList.add('active');
+                uploadIcon.textContent = '🎥';
+                uploadText.textContent = 'Click or drag video here to upload';
+                uploadHint.textContent = 'Supports: MP4, AVI, MOV, WebM';
+                fileInput.style.display = 'none';
+                videoInput.style.display = 'block';
+                videoInput.accept = 'video/*';
+            }
+
+            detectBtn.disabled = true;
+            originalContainer.classList.remove('show');
+            resultContainer.classList.remove('show');
+            detectionInfo.style.display = 'none';
+            errorMsg.classList.remove('show');
+            
+            // Clean up video preview if switching modes
+            if (mode === 'image') {
+                const imageContainer = originalImage.parentNode;
+                const previewVideos = imageContainer.querySelectorAll('video');
+                previewVideos.forEach(v => v.remove());
+                originalImage.style.display = 'block';
+            }
+        }
+
+        // Click to upload
+        uploadArea.addEventListener('click', () => {
+            if (currentMode === 'image') {
+                fileInput.click();
+            } else {
+                videoInput.click();
+            }
+        });
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        videoInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            // Validate file type
+            if (currentMode === 'image') {
+                if (!file.type.startsWith('image/')) {
+                    showError('Please select a valid image file.');
+                    return;
+                }
+                // Show preview
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    originalImage.src = e.target.result;
+                    originalContainer.classList.add('show');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                if (!file.type.startsWith('video/')) {
+                    showError('Please select a valid video file.');
+                    return;
+                }
+                // Show preview in original container
+                const url = URL.createObjectURL(file);
+                
+                // Get the image container
+                const imageContainer = originalImage.parentNode;
+                
+                // Remove any existing preview videos
+                const existingVideos = imageContainer.querySelectorAll('video');
+                existingVideos.forEach(v => v.remove());
+                
+                // Hide the image
+                originalImage.style.display = 'none';
+                
+                // Create and add video element
+                const previewVideo = document.createElement('video');
+                previewVideo.src = url;
+                previewVideo.style.width = '100%';
+                previewVideo.style.height = 'auto';
+                previewVideo.style.display = 'block';
+                previewVideo.controls = true;
+                previewVideo.preload = 'metadata';
+                previewVideo.setAttribute('id', 'previewVideo');
+                
+                // Insert video before closing of image-container
+                imageContainer.appendChild(previewVideo);
+                
+                // Show the container
+                originalContainer.classList.add('show');
+            }
+
+            selectedFile = file;
+            detectBtn.disabled = false;
+            errorMsg.classList.remove('show');
+            resultContainer.classList.remove('show');
+            detectionInfo.style.display = 'none';
+        }
+
+        // Detect button click
+        detectBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            const formData = new FormData();
+            const endpoint = currentMode === 'image' ? '/detect/' : '/detect-video/';
+            formData.append(currentMode, selectedFile);
+
+            // Show loading
+            loading.classList.add('show');
+            resultContainer.classList.remove('show');
+            detectionInfo.style.display = 'none';
+            errorMsg.classList.remove('show');
+            detectBtn.disabled = true;
+
+            if (currentMode === 'video') {
+                loadingText.textContent = 'Processing video frames... This may take a while.';
+            }
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    // Show results
+                    if (currentMode === 'image') {
+                        originalImage.src = data.image_url;
+                        originalImage.style.display = 'block';
+                        originalContainer.classList.add('show');
+                        resultImage.src = data.result_image_url;
+                        resultImage.style.display = 'block';
+                        resultVideo.style.display = 'none';
+                        document.getElementById('downloadSection').style.display = 'none';
+                    } else {
+                        // For video results, show the original video and result video
+                        // Remove any preview videos
+                        const imageContainer = originalImage.parentNode;
+                        const previewVideos = imageContainer.querySelectorAll('video');
+                        previewVideos.forEach(v => v.remove());
+                        
+                        // Create video element for original if not exists
+                        let originalVideo = imageContainer.querySelector('#originalVideo');
+                        if (!originalVideo) {
+                            originalVideo = document.createElement('video');
+                            originalVideo.setAttribute('id', 'originalVideo');
+                            originalVideo.setAttribute('preload', 'metadata');
+                            originalVideo.setAttribute('type', 'video/mp4');
+                            originalVideo.style.width = '100%';
+                            originalVideo.style.height = 'auto';
+                            originalVideo.style.display = 'block';
+                            originalVideo.controls = true;
+                            imageContainer.appendChild(originalVideo);
+                        }
+                        
+                        originalVideo.src = data.image_url;
+                        originalImage.style.display = 'none';
+                        originalContainer.classList.add('show');
+                        
+                        // Show result video
+                        resultVideo.src = data.result_video_url;
+                        resultVideo.style.display = 'block';
+                        resultImage.style.display = 'none';
+                        resultContainer.classList.add('show');
+                        
+                        // Setup download link
+                        const downloadLink = document.getElementById('downloadLink');
+                        const downloadSection = document.getElementById('downloadSection');
+                        downloadLink.href = data.result_video_url;
+                        downloadLink.download = `pupil_detection_result_${data.detection_id}.mp4`;
+                        downloadSection.style.display = 'block';
+                    }
+
+                    if (data.pupil_detected !== undefined) {
+                        const statusClass = data.pupil_detected ? 'detected' : 'not-detected';
+                        statusValue.innerHTML = `<span class="status ${statusClass}">${data.pupil_detected ? 'Pupil Detected ✓' : 'No Pupil Detected ✗'}</span>`;
+                        confidenceValue.textContent = `${(data.confidence * 100).toFixed(2)}%`;
+                        detectionInfo.style.display = 'block';
+                    }
+
+                    resultContainer.classList.add('show');
+                } else {
+                    showError(data.error || 'Detection failed. Please try again.');
+                }
+            } catch (error) {
+                showError('Network error. Please check your connection and try again.');
+                console.error('Error:', error);
+            } finally {
+                loading.classList.remove('show');
+                detectBtn.disabled = false;
+            }
+        });
+
+        function showError(message) {
+            errorMsg.textContent = message;
+            errorMsg.classList.add('show');
+        }
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        function toggleDropdown() {
+            const dropdown = document.getElementById('designersDropdown');
+            dropdown.classList.toggle('show');
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const dropdown = document.getElementById('designersDropdown');
+            const menuBtn = event.target.closest('.menu-btn');
+            
+            if (!dropdown.contains(event.target) && !menuBtn) {
+                dropdown.classList.remove('show');
+            }
+        });
+
+        // Reset button functionality
+        resetBtn.addEventListener('click', function() {
+            // Reset file inputs
+            fileInput.value = '';
+            videoInput.value = '';
+            selectedFile = null;
+
+            // Hide all previews and results
+            originalContainer.classList.remove('show');
+            resultContainer.classList.remove('show');
+            detectionInfo.style.display = 'none';
+            downloadSection.style.display = 'none';
+
+            // Reset image elements
+            originalImage.src = '';
+            originalImage.style.display = 'block';
+            resultImage.src = '';
+            resultImage.style.display = 'block';
+            resultVideo.src = '';
+            resultVideo.style.display = 'none';
+
+            // Remove any video elements from preview
+            const imageContainer = originalImage.parentNode;
+            const previewVideos = imageContainer.querySelectorAll('video');
+            previewVideos.forEach(v => v.remove());
+
+            // Disable detect button
+            detectBtn.disabled = true;
+
+            // Clear error messages
+            errorMsg.classList.remove('show');
+
+            // Reset loading state
+            loading.classList.remove('show');
+
+            // Reset status values
+            statusValue.innerHTML = '';
+            confidenceValue.textContent = '';
+        });
+    </script>
+</body>
+</html>
